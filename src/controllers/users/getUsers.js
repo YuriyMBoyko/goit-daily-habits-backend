@@ -6,7 +6,6 @@ export const getUsers = async (req, res) => {
   const perPage = Number(req.query.perPage) || 10;
   const skip = (page - 1) * perPage;
 
-  // публичный эндпоинт: никакого req.user, и только публичные поля
   const usersQuery = User.find().select('name avatarUrl createdAt');
 
   if (search) {
