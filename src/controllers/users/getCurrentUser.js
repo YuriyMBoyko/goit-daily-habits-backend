@@ -1,6 +1,15 @@
-import createHttpError from "http-errors";
-import { User } from "../../models/user.js";
-
 export const getCurrentUser = async (req, res) => {
-  res.json('getCurrentUser Ok');
+  const user = req.user.toObject({ versionKey: false });
+
+  for (const field of [
+    'password',
+    'passwordHash',
+    'hashedPassword',
+    'accessToken',
+    'refreshToken',
+  ]) {
+    delete user[field];
+  }
+
+  res.status(200).json({ user });
 };
