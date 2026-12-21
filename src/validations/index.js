@@ -10,6 +10,10 @@ import { getArticlesSchema } from './articles/getArticlesSchema.js';
 import { getArticleIdSchema } from './articles/getArticleIdSchema.js';
 import { getArticleIdRecommendedSchema } from './articles/getArticleIdRecommendedSchema.js';
 import { createArticleSchema } from './articles/createArticleSchema.js';
+import { updateCurrentUserSchema } from './users/updateCurrentUserSchema.js';
+import { requestEmailChangeSchema } from './users/requestEmailChangeSchema.js';
+import { verifyEmailSchema } from './users/verifyEmailSchema.js';
+
 
 export const auth = {
   registerUserSchema,
@@ -23,7 +27,10 @@ export const users = {
   getCurrentUserSavedArticlesSchema,
   updateCurrentUserSavedArticlesSchema,
   deleteCurrentUserSavedArticlesSchema,
-}
+  updateCurrentUserSchema,
+  requestEmailChangeSchema,
+  verifyEmailSchema,
+};
 
 export const articles = {
   getArticlesSchema,

@@ -13,7 +13,10 @@ import { deleteCurrentUserSavedArticle } from './users/deleteCurrentUserSavedArt
 import { getArticles } from './articles/getArticles.js';
 import { createArticle } from './articles/createArticle.js';
 import { getArticleById } from './articles/getArticleById.js';
-import { getRecommendedArticlesByArticleId} from './articles/getRecommendedArticlesByArticleId.js';
+import { getRecommendedArticlesByArticleId } from './articles/getRecommendedArticlesByArticleId.js';
+import { updateCurrentUser } from './users/updateCurrentUser.js';
+import { requestEmailChange } from './users/requestEmailChange.js';
+import { verifyEmail } from './users/verifyEmail.js';
 
 export const auth = {
   registerUser,
@@ -30,6 +33,9 @@ export const users = {
   getCurrentUserSavedArticles,
   updateCurrentUserSavedArticle,
   deleteCurrentUserSavedArticle,
+  updateCurrentUser,
+  requestEmailChange,
+  verifyEmail,
 }
 
 export const categories = {
