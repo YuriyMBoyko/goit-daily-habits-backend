@@ -17,9 +17,11 @@ export const getArticles = async (req, res) => {
 
   const skip = (page - 1) * perPage;
 
-  const [articles, totalItems] = await Promise.all([
-    Article.find(filter).sort(sort).skip(skip).limit(perPage),
-    Article.countDocuments(filter),
+  const articlesQuery = Article.find(filter).sort(sort);
+
+  const [totalItems, items] = await Promise.all([
+    articlesQuery.clone().countDocuments(),
+    articlesQuery.skip(skip).limit(perPage),
   ]);
 
   const totalPages = Math.ceil(totalItems / perPage);
@@ -27,8 +29,8 @@ export const getArticles = async (req, res) => {
   res.status(200).json({
     page,
     perPage,
-    totalItems,
+    totalArticles: totalItems,
     totalPages,
-    articles,
+    articles: items,
   });
 };
