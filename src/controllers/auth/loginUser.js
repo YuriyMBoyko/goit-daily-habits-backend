@@ -1,8 +1,9 @@
-import createHttpError from "http-errors";
-import bcrypt from 'bcrypt';
-import { User } from '../../models/user.js';
 import { auth as service } from '../../services/index.js';
 
-export const loginUser = (req, res) => {
-  res.json('Login Ok');
+export const loginUser = async (req, res) => {
+  const { user, session } = await service.loginUser(req.body);
+
+  service.setSessionCookies(res, session);
+
+  res.status(200).json(user);
 };

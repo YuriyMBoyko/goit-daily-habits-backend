@@ -30,7 +30,7 @@ const sessionSchema = new Schema(  {
     },
   },
   { 
-    collection: "users",
+    collection: "sessions",
     timestamps: true, 
     versionKey: false 
   },
