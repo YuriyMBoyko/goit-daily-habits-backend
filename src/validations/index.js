@@ -10,6 +10,7 @@ import { getArticlesSchema } from './articles/getArticlesSchema.js';
 import { getArticleIdSchema } from './articles/getArticleIdSchema.js';
 import { getArticleIdRecommendedSchema } from './articles/getArticleIdRecommendedSchema.js';
 import { createArticleSchema } from './articles/createArticleSchema.js';
+import { getRecommendedArticlesSchema } from './articles/getRecommendedArticlesSchema.js';
 
 export const auth = {
   registerUserSchema,
@@ -30,4 +31,5 @@ export const articles = {
   getArticleIdSchema,
   getArticleIdRecommendedSchema,
   createArticleSchema,
+  getRecommendedArticlesSchema,
 }

@@ -8,6 +8,7 @@ const articlesRouter = Router();
 
 articlesRouter.get('/', celebrate(validation.getArticlesSchema), controller.getArticles);
 articlesRouter.post('/', authenticate, celebrate(validation.createArticleSchema), controller.createArticle);
+articlesRouter.get('/recommended', celebrate(validation.getRecommendedArticlesSchema), controller.getRecommendedArticles);
 articlesRouter.get('/:articleId', celebrate(validation.getArticleIdSchema), controller.getArticleById);
 articlesRouter.get('/:articleId/recommended', celebrate(validation.getArticleIdRecommendedSchema), controller.getRecommendedArticlesByArticleId);
 
