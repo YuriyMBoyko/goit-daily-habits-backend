@@ -6,15 +6,16 @@ export const getUsers = async (req, res) => {
   const perPage = Number(req.query.perPage) || 10;
   const skip = (page - 1) * perPage;
 
-  const usersQuery = User.find().select('name avatarUrl createdAt');
+  const usersQuery = User.find().select('_id name avatarUrl articlesAmount createdAt');
 
   if (search) {
-    usersQuery.where('name').regex(new RegExp(search, 'i'));
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    usersQuery.where('name').regex(new RegExp(escapedSearch, 'i'));
   }
 
   const [totalUsers, users] = await Promise.all([
     usersQuery.clone().countDocuments(),
-    usersQuery.skip(skip).limit(perPage),
+    usersQuery.sort({ articlesAmount: -1, _id: -1 }).skip(skip).limit(perPage),
   ]);
 
   const totalPages = Math.ceil(totalUsers / perPage);
