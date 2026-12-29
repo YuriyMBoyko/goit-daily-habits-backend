@@ -14,5 +14,5 @@ export const getArticleById = async (req, res) => {
 
   const author = await User.findById(article.ownerId).select('name').lean();
 
-  res.json({ ...article, author });
+  res.status(200).json({ ...article, author });
 };
