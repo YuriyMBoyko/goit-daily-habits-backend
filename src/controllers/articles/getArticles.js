@@ -21,7 +21,12 @@ export const getArticles = async (req, res) => {
 
   const [totalItems, items] = await Promise.all([
     articlesQuery.clone().countDocuments(),
-    articlesQuery.skip(skip).limit(perPage),
+    articlesQuery
+      .skip(skip)
+      .limit(perPage)
+      .populate('category', 'name')
+      .populate('ownerId', 'name')
+      .lean(),
   ]);
 
   const totalPages = Math.ceil(totalItems / perPage);
