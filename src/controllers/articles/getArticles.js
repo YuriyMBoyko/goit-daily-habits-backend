@@ -1,3 +1,5 @@
+import mongoose from 'mongoose';
+import { Category } from '../../models/category.js';
 import { Article } from '../../models/article.js';
 
 export const getArticles = async (req, res) => {
@@ -6,8 +8,28 @@ export const getArticles = async (req, res) => {
   const { category, type } = req.query;
 
   const filter = {};
-  if (category) {
-    filter.category = category;
+  const categoryParam = (typeof category === 'string') ? category.trim() : '';
+  
+  if (categoryParam) {
+    if (mongoose.isValidObjectId(categoryParam)) {
+      filter.category = category;
+    } else {
+      const categoryDoc = await Category.findOne({ slug: categoryParam })
+        .select('_id')
+        .lean();
+
+      if (!categoryDoc) {
+        return res.status(200).json({
+          page,
+          perPage,
+          totalArticles: 0,
+          totalPages: 0,
+          articles: []
+        });
+      }
+
+      filter.category = categoryDoc._id;
+    }
   }
 
   const sort =
@@ -24,7 +46,7 @@ export const getArticles = async (req, res) => {
     articlesQuery
       .skip(skip)
       .limit(perPage)
-      .populate('category', 'name')
+      .populate('category', 'name slug')
       .populate('ownerId', 'name')
       .lean(),
   ]);
