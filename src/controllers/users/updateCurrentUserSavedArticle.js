@@ -1,6 +1,6 @@
-import createHttpError from "http-errors";
-import { User } from "../../models/user.js";
-import { Article } from "../../models/article.js";
+import createHttpError from 'http-errors';
+import { User } from '../../models/user.js';
+import { Article } from '../../models/article.js';
 
 export const updateCurrentUserSavedArticle = async (req, res, next) => {
   try {
