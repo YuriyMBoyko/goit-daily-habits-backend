@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import createHttpError from 'http-errors';
 import { User } from '../../models/user.js';
 import { Article } from '../../models/article.js';
@@ -7,16 +8,24 @@ export const deleteCurrentUserSavedArticle = async (req, res, next) => {
     const { articleId } = req.params;
     const user = req.user;
     
-    const articleToDelete = await Article.findById(articleId);
+    const articleIdStr = String(articleId);
+    const valuesToRemove = [articleIdStr];
 
-    if (!articleToDelete) {
-      return next(createHttpError(404, 'Article not found'));
+    if (mongoose.Types.ObjectId.isValid(articleIdStr)) {
+      valuesToRemove.push(new mongoose.Types.ObjectId(articleIdStr));
     }
 
     const userArticlesUpdate = await User.findByIdAndUpdate(
       { _id: user._id },
-      { $pull: { savedArticles: articleId } },
-      { returnDocument: 'after' }
+      {
+        $pull: {
+          savedArticles: { $in: valuesToRemove }
+        }
+      },
+      {
+        returnDocument: 'after',
+        strict: false,
+      }
     );
 
     res.status(200).json(userArticlesUpdate);

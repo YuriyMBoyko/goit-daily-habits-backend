@@ -41,12 +41,18 @@ export const getArticles = async (req, res, next) => {
       {
         $lookup: {
           from: User.collection.name,
-          let: { articleIdStr: { $toString: '$_id' } },
+          let: {
+            articleIdObj: '$_id',
+            articleIdStr: { $toString: '$_id' },
+          },
           pipeline: [
             {
               $match: {
                 $expr: {
-                  $in: ['$$articleIdStr', { $ifNull: ['$savedArticles', []] }],
+                  $or: [
+                    { $in: ['$$articleIdObj', { $ifNull: ['$savedArticles', []] }] },
+                    { $in: ['$$articleIdStr', { $ifNull: ['$savedArticles', []] }] },
+                  ],
                 },
               },
             },

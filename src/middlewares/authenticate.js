@@ -32,8 +32,6 @@ const createAuthMiddleware = (optional = false) => {
         return handleUnauthorized();
       }
 
-      console.log('Step 1 passed');
-
       if (
         typeof accessToken !== 'string' ||
         typeof sessionId !== 'string' ||
@@ -42,29 +40,21 @@ const createAuthMiddleware = (optional = false) => {
         return handleUnauthorized();
       }
 
-      console.log('Step 2 passed');
-
       const session = await Session.findOne({ _id: sessionId, accessToken });
 
       if (!session) {
         return handleUnauthorized();
       }
 
-      console.log('Step 3 passed');
-
       const isTokenExpired = new Date() > session.accessTokenValidUntil;
       if (isTokenExpired) {
         return handleUnauthorized();
       }
 
-      console.log('Step 4 passed');
-
       const user = await User.findOne({ _id: session.userId });
       if (!user) {
         return handleUnauthorized();
       }
-
-      console.log('Step 5 passed');
 
       req.user = user;
       next();
