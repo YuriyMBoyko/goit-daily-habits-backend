@@ -26,7 +26,10 @@ export const getUserProfile = async (req, res, next) => {
       {
         $lookup: {
           from: 'articles',
-          let: { authorId: '$_id' },
+          let: { 
+            authorId: '$_id',
+            authorName: '$name',
+          },
           pipeline: [
             {
               $match: {
@@ -78,7 +81,42 @@ export const getUserProfile = async (req, res, next) => {
             {
               $facet: {
                 metadata: [{ $count: 'totalItems' }],
-                items: [{ $skip: skip }, { $limit: perPage }],
+                items: [
+                  { $skip: skip },
+                  { $limit: perPage },
+                  {
+                    $lookup: {
+                      from: 'categories',
+                      // УВАГА: якщо у схемі Article поле називається categoryId, замініть '$category' на '$categoryId'
+                      localField: 'category',
+                      foreignField: '_id',
+                      pipeline: [
+                        { $project: { _id: 1, name: 1, slug: 1 } },
+                      ],
+                      as: 'categoryData',
+                    },
+                  },
+                  {
+                    $addFields: {
+                      // Замінюємо ID категорії на об'єкт (або name, якщо потрібна лише назва)
+                      category: { $arrayElemAt: ['$categoryData', 0] },
+                      // Заповнюємо ownerId даними поточного автора
+                      ownerId: {
+                        _id: '$$authorId',
+                        name: '$$authorName',
+                      },
+                    },
+                  },
+                  // Прибираємо текст статті та тимчасові поля
+                  {
+                    $project: {
+                      article: 0,
+                      savesData: 0,
+                      categoryData: 0,
+                      __v: 0,
+                    },
+                  },
+                ],
               },
             },
           ],
@@ -96,6 +134,9 @@ export const getUserProfile = async (req, res, next) => {
           articles: { $ifNull: ['$articlesFacet.items', []] },
           totalArticles: {
             $ifNull: [{ $arrayElemAt: ['$articlesFacet.metadata.totalItems', 0] }, 0],
+          },
+          savedArticlesAmount: {
+            $size: { $ifNull: ['$savedArticles', []] },
           },
         },
       },
