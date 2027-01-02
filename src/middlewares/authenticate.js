@@ -5,38 +5,71 @@ import { User } from '../models/user.js';
 
 const BAD_SESSION = 'Bad session';
 
-export const authenticate = async (req, res, next) => {
-  const { sessionId, accessToken } = req.cookies;
-
-  if (!sessionId || !accessToken) {
-    throw createHttpError(401, BAD_SESSION);
+export const authenticate = (reqOrOptional, res, next) => {
+  if (typeof reqOrOptional === 'boolean') {
+    return createAuthMiddleware(reqOrOptional);
   }
 
-  if (
-    typeof accessToken !== 'string' ||
-    typeof sessionId !== 'string' ||
-    !isValidObjectId(sessionId)
-  ) {
-    throw createHttpError(401, BAD_SESSION);
-  }
+  return createAuthMiddleware(false)(reqOrOptional, res, next);
+};
 
-  const session = await Session.findOne({ _id: sessionId, accessToken });
+const createAuthMiddleware = (optional = false) => {
+  return async (req, res, next) => {
 
-  if (!session) {
-    throw createHttpError(401, BAD_SESSION);
-  }
+    const handleUnauthorized = () => {
+      if (optional) {
+        req.user = null;
+        return next();
+      }
 
-  const isTokenExpired = new Date() > session.accessTokenValidUntil;
-  if (isTokenExpired) {
-    throw createHttpError(401, BAD_SESSION);
-  }
+      return next(createHttpError(401, BAD_SESSION));
+    }
 
-  const user = await User.findOne({ _id: session.userId });
-  if (!user) {
-    throw createHttpError(401, BAD_SESSION);
-  }
+    try {
+      const { sessionId, accessToken } = req.cookies;
 
-  req.user = user;
+      if (!sessionId || !accessToken) {
+        return handleUnauthorized();
+      }
 
-  next();
+      console.log('Step 1 passed');
+
+      if (
+        typeof accessToken !== 'string' ||
+        typeof sessionId !== 'string' ||
+        !isValidObjectId(sessionId)
+      ) {
+        return handleUnauthorized();
+      }
+
+      console.log('Step 2 passed');
+
+      const session = await Session.findOne({ _id: sessionId, accessToken });
+
+      if (!session) {
+        return handleUnauthorized();
+      }
+
+      console.log('Step 3 passed');
+
+      const isTokenExpired = new Date() > session.accessTokenValidUntil;
+      if (isTokenExpired) {
+        return handleUnauthorized();
+      }
+
+      console.log('Step 4 passed');
+
+      const user = await User.findOne({ _id: session.userId });
+      if (!user) {
+        return handleUnauthorized();
+      }
+
+      console.log('Step 5 passed');
+
+      req.user = user;
+      next();
+    } catch(error) {
+      next(error);
+    }
+  };
 };
