@@ -10,11 +10,11 @@ export const getArticles = async (req, res, next) => {
     const { category, type } = req.query;
 
     const filter = {};
-    const categoryParam = (typeof category === 'string') ? category.trim() : '';
-    
+    const categoryParam = typeof category === 'string' ? category.trim() : '';
+
     if (categoryParam) {
       if (mongoose.isValidObjectId(categoryParam)) {
-        filter.category = category;
+        filter.category = new mongoose.Types.ObjectId(categoryParam);
       } else {
         const categoryDoc = await Category.findOne({ slug: categoryParam })
           .select('_id')
@@ -26,7 +26,7 @@ export const getArticles = async (req, res, next) => {
             perPage,
             totalArticles: 0,
             totalPages: 0,
-            articles: []
+            articles: [],
           });
         }
 
@@ -34,39 +34,101 @@ export const getArticles = async (req, res, next) => {
       }
     }
 
-    const sort =
-      type === 'popular'
-        ? { rate: -1, date: -1, _id: -1 }
-        : { date: -1, _id: -1 };
-
+    const isPopular = type === 'popular';
     const skip = (page - 1) * perPage;
 
-    const articlesQuery = Article.find(filter).sort(sort);
+    const savesCountStages = [
+      {
+        $lookup: {
+          from: User.collection.name,
+          let: { articleIdStr: { $toString: '$_id' } },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $in: ['$$articleIdStr', { $ifNull: ['$savedArticles', []] }],
+                },
+              },
+            },
+            { $count: 'count' },
+          ],
+          as: 'savedByUsers',
+        },
+      },
+      {
+        $addFields: {
+          savesCount: {
+            $ifNull: [{ $arrayElemAt: ['$savedByUsers.count', 0] }, 0],
+          },
+        },
+      },
+    ];
+
+    const pipeline = [
+      { $match: filter },
+      ...(isPopular
+        ? [
+            ...savesCountStages,
+            { $sort: { savesCount: -1, date: -1, _id: -1 } },
+            { $skip: skip },
+            { $limit: perPage },
+          ]
+        : [
+            { $sort: { date: -1, _id: -1 } },
+            { $skip: skip },
+            { $limit: perPage },
+            ...savesCountStages,
+          ]),
+      {
+        $lookup: {
+          from: 'categories',
+          localField: 'category',
+          foreignField: '_id',
+          as: 'category',
+          pipeline: [{ $project: { name: 1, slug: 1 } }],
+        },
+      },
+      { $unwind: { path: '$category', preserveNullAndEmptyArrays: true } },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'ownerId',
+          foreignField: '_id',
+          as: 'ownerId',
+          pipeline: [{ $project: { name: 1 } }],
+        },
+      },
+      { $unwind: { path: '$ownerId', preserveNullAndEmptyArrays: true } },
+      {
+        $project: {
+          article: 0,
+          savedByUsers: 0,
+        },
+      },
+    ];
 
     const [totalItems, items, userSavedArticles] = await Promise.all([
-      articlesQuery.clone().countDocuments(),
-      articlesQuery
-        .select('-article')
-        .skip(skip)
-        .limit(perPage)
-        .populate('category', 'name slug')
-        .populate('ownerId', 'name')
-        .lean(),
-      req.user
+      Article.countDocuments(filter),
+      Article.aggregate(pipeline),
+      req.user?._id
         ? User.findById(req.user._id).select('savedArticles').lean()
-        : Promise.resole(null),
+        : Promise.resolve(null),
     ]);
 
+    const savedSet = new Set(
+      (userSavedArticles?.savedArticles ?? []).map((id) => id.toString())
+    );
+    const currentUserId = req.user?._id?.toString();
 
-      const savedSet = new Set(
-        req.user?.savedArticles?.map((id) => id.toString()) || []
-      );
+    const articlesWithSavedStatus = items.map((item) => {
+      const ownerId = (item.ownerId?._id ?? item.ownerId)?.toString();
 
-      const articlesWithSavedStatus = items.map((item) => ({
+      return {
         ...item,
         isSaved: savedSet.has(item._id.toString()),
-        isAuthor: (req.user?._id === item.ownerId?._id),
-      }));
+        isAuthor: Boolean(currentUserId && ownerId && currentUserId === ownerId),
+      };
+    });
 
     const totalPages = Math.ceil(totalItems / perPage);
 
@@ -77,7 +139,7 @@ export const getArticles = async (req, res, next) => {
       totalPages,
       articles: articlesWithSavedStatus,
     });
-  } catch(error) {
+  } catch (error) {
     next(error);
   }
 };
