@@ -1,5 +1,7 @@
 import { Category } from "../../models/category.js";
 
 export const getCategories = async (req, res) => {
-  res.json('getCategories Ok');
+  const categories = await Category.find().lean();
+
+  res.status(200).json({ categories });
 };
