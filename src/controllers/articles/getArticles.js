@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Category } from '../../models/category.js';
 import { Article } from '../../models/article.js';
+import { User } from '../../models/user.js';
 
 export const getArticles = async (req, res, next) => {
   try {
