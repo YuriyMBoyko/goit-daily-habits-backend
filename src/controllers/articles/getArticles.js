@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 import { Category } from '../../models/category.js';
 import { Article } from '../../models/article.js';
+import { User } from '../../models/user.js';
 
 export const getArticles = async (req, res) => {
   const page = Number(req.query.page) || 1;
@@ -41,15 +42,29 @@ export const getArticles = async (req, res) => {
 
   const articlesQuery = Article.find(filter).sort(sort);
 
-  const [totalItems, items] = await Promise.all([
+  const [totalItems, items, userSavedArticles] = await Promise.all([
     articlesQuery.clone().countDocuments(),
     articlesQuery
+      .select('-article')
       .skip(skip)
       .limit(perPage)
       .populate('category', 'name slug')
       .populate('ownerId', 'name')
       .lean(),
+    req.user
+      ? User.findById(req.user._id).select('savedArticles').lean()
+      : Promise.resole(null),
   ]);
+
+
+    const savedSet = new Set(
+      req.user?.savedArticles?.map((id) => id.toString()) || []
+    );
+
+    const articlesWithSavedStatus = items.map((item) => ({
+      ...item,
+      isSaved: savedSet.has(item._id.toString()),
+    }));
 
   const totalPages = Math.ceil(totalItems / perPage);
 
@@ -58,6 +73,6 @@ export const getArticles = async (req, res) => {
     perPage,
     totalArticles: totalItems,
     totalPages,
-    articles: items,
+    articles: articlesWithSavedStatus,
   });
 };
